@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>網址轉 QR code</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, exact utility — a print-shop proof, not a toy
+   IDEA: the proof sheet a printer hands you before a poster run: one code, crop marks, specs beside it
+   PICTURE: the live QR on a white proof card with crop marks, large, beside the controls
+   COLOUR and TYPE: white ground, ink #121212, red #e3120b accent, slate #2e6f8e, pale #e3ecf0 panels; Source Serif 4 title, Inter + Noto Sans TC body
+   LAYOUT: modest title strip, then controls left / proof right, history row below; stacks under 760px */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e9eef1);--mute:light-dark(#5a6670,#9aa8b1);
+--panel:light-dark(#e3ecf0,#182a33);--line:light-dark(#c9d6dd,#2b434f);--red:#e3120b;--slate:light-dark(#2e6f8e,#7fb6cf);
+--field:light-dark(#ffffff,#0c1418)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+header.band{padding-bottom:12px}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:13px;padding:3px 10px;border-radius:2px;margin-bottom:14px}
+h1{font:600 clamp(30px,4.4vw,46px)/1.08 "Source Serif 4","Noto Sans TC",serif;margin:0 0 8px;text-wrap:balance}
+.lede{color:var(--mute);margin:0;max-width:60ch}
+main.band{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,3vw,44px);padding-top:20px;align-items:start}
+.controls{display:grid;gap:18px;border-top:2px solid var(--ink);padding-top:18px}
+label.f{display:grid;gap:6px;font-weight:500;font-size:15px}
+.hint{font-weight:400;font-size:13px;color:var(--mute)}
+input[type=text],input[type=url],select{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:11px 12px;min-height:46px;width:100%}
+textarea{font:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.color{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-height:46px;background:var(--field)}
+.color input{width:34px;height:30px;border:0;padding:0;background:none;cursor:pointer}
+.color span{font-size:14px;font-variant-numeric:tabular-nums}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+button,.btn{font:inherit;font-weight:600;font-size:15px;min-height:46px;padding:10px 18px;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.ghost,.btn.ghost{background:transparent;color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.msg{min-height:22px;font-size:14px;color:var(--slate);margin:0}
+.msg.warn{color:var(--red)}
+.proof{background:var(--panel);border-radius:4px;padding:clamp(20px,4vw,44px);position:relative}
+.sheet{background:#fff;color:#121212;margin:0 auto;max-width:440px;padding:clamp(18px,3vw,30px);position:relative;box-shadow:0 1px 0 rgba(0,0,0,.06),0 14px 30px -18px rgba(18,18,18,.45)}
+.sheet::before,.sheet::after{content:"";position:absolute;width:18px;height:18px;border:1px solid #9aa8b1}
+.sheet::before{top:-10px;left:-10px;border-right:0;border-bottom:0}
+.sheet::after{bottom:-10px;right:-10px;border-left:0;border-top:0}
+#qrBox{aspect-ratio:1;width:100%;display:grid;place-items:center}
+#qrBox svg{width:100%;height:100%;display:block}
+#qrBox img{width:100%;height:auto;display:block}
+.cap{font:500 17px/1.35 "Noto Sans TC",Inter,sans-serif;text-align:center;margin:12px 0 0;overflow-wrap:anywhere}
+.cap:empty{display:none}
+.spec{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin:16px auto 0;max-width:440px;justify-content:center}
+.spec b{color:var(--ink);font-weight:600}
+.saveimg{font-size:13px;color:var(--mute);text-align:center;margin:10px 0 0}
+.hist{padding-top:0}
+.hist h2{font:600 20px/1.2 "Source Serif 4","Noto Sans TC",serif;margin:0 0 10px;border-top:1px solid var(--line);padding-top:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-weight:500;font-size:14px;background:var(--panel);color:var(--ink);border:1px solid transparent;border-radius:999px;padding:8px 14px;min-height:40px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.chip:hover{border-color:var(--slate)}
+.empty{color:var(--mute);font-size:14px;margin:0}
+@media(max-width:760px){main.band{grid-template-columns:minmax(0,1fr)}.proof{order:-1}.row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.row{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band">
+  <span class="tab">QR code 產生器</span>
+  <h1>貼上網址，馬上得到可列印的 QR code</h1>
+  <p class="lede">支援 YouTube、Notion、Google 表單等任何連結。可加說明文字、調整顏色，下載 PNG 或 SVG。</p>
+</header>
+
+<main class="band">
+  <form class="controls" id="form" autocomplete="off">
+    <label class="f">網址
+      <input type="url" id="url" inputmode="url" placeholder="https://..." value="https://www.youtube.com">
+      <span class="hint">預設值是範例網址，換成你自己的即可。沒加 https:// 會自動補上。</span>
+    </label>
+    <label class="f">圖下說明文字（選填）
+      <input type="text" id="caption" maxlength="60" placeholder="例如：掃碼觀看決審作品" value="">
+    </label>
+    <div class="row">
+      <label class="f">容錯等級
+        <select id="ecl">
+          <option value="L">低 L（7%）</option>
+          <option value="M" selected>標準 M（15%）</option>
+          <option value="Q">較高 Q（25%）</option>
+          <option value="H">最高 H（30%）</option>
+        </select>
+      </label>
+      <label class="f">PNG 尺寸
+        <select id="size">
+          <option value="512">512 px（螢幕）</option>
+          <option value="1024" selected>1024 px（一般列印）</option>
+          <option value="2048">2048 px（海報）</option>
+        </select>
+      </label>
+      <label class="f">留白
+        <select id="margin">
+          <option value="2">窄</option>
+          <option value="4" selected>標準</option>
+          <option value="6">寬</option>
+        </select>
+      </label>
+    </div>
+    <div class="row">
+      <label class="f">圖案顏色
+        <span class="color"><input type="color" id="fg" value="#121212"><span id="fgv">#121212</span></span>
+      </label>
+      <label class="f">背景顏色
+        <span class="color"><input type="color" id="bg" value="#ffffff"><span id="bgv">#ffffff</span></span>
+      </label>
+      <div class="f" style="align-self:end"><button type="button" class="ghost" id="reset">恢復黑白</button></div>
+    </div>
+    <div class="btns">
+      <button type="button" id="dlPng">下載 PNG</button>
+      <button type="button" class="ghost" id="dlSvg">下載 SVG</button>
+      <a class="btn ghost" id="openUrl" href="#" target="_blank" rel="noopener">開啟網址測試</a>
+    </div>
+    <p class="msg" id="msg" role="status"></p>
+  </form>
+
+  <section class="proof" aria-label="QR code 預覽">
+    <div class="sheet">
+      <div id="qrBox"></div>
+      <p class="cap" id="capOut"></p>
+    </div>
+    <div class="spec" id="spec"></div>
+    <p class="saveimg" id="saveHint" hidden>這個檢視無法直接下載：請在預覽圖上按右鍵（手機長按）另存圖片。</p>
+  </section>
+</main>
+
+<section class="band hist">
+  <h2>最近產生</h2>
+  <div class="chips" id="chips"></div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const els = {url:$('url'),caption:$('caption'),ecl:$('ecl'),size:$('size'),margin:$('margin'),fg:$('fg'),bg:$('bg')};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let current = null, downloads = null, timer = 0;
+
+if (window.qrcode && qrcode.stringToBytesFuncs) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+
+function normalize(raw) {
+  const t = raw.trim();
+  if (!t) return '';
+  if (/^[a-z][a-z0-9+.-]*:/i.test(t)) return t;
+  return 'https://' + t;
+}
+function lum(hex) {
+  const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+  return .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
+}
+function build() {
+  const text = normalize(els.url.value);
+  const msg = $('msg');
+  msg.className = 'msg'; msg.textContent = '';
+  if (!window.qrcode) { msg.className = 'msg warn'; msg.textContent = 'QR 元件載入失敗，請重新整理頁面。'; return; }
+  if (!text) { current = null; $('qrBox').innerHTML = ''; $('spec').innerHTML = ''; $('capOut').textContent = ''; setBtns(false); msg.textContent = '請輸入網址。'; return; }
+  let q;
+  try { q = qrcode(0, els.ecl.value); q.addData(text); q.make(); }
+  catch (e) { current = null; setBtns(false); msg.className = 'msg warn'; msg.textContent = '網址太長，無法放進 QR code，請改用縮短後的網址。'; return; }
+  const n = q.getModuleCount(), m = +els.margin.value, fg = els.fg.value, bg = els.bg.value;
+  current = {text, q, n, m, fg, bg, caption: els.caption.value.trim()};
+  $('qrBox').innerHTML = svgString(current, false);
+  $('capOut').textContent = current.caption;
+  $('openUrl').href = /^https?:\/\//i.test(text) ? text : '#';
+  $('spec').innerHTML = `<span>格點 <b>${n}×${n}</b></span><span>容錯 <b>${esc(els.ecl.value)}</b></span><span>字元 <b>${text.length}</b></span>`;
+  setBtns(true);
+  const ratio = (Math.max(lum(fg), lum(bg)) + .05) / (Math.min(lum(fg), lum(bg)) + .05);
+  if (lum(fg) > lum(bg)) { msg.className = 'msg warn'; msg.textContent = '圖案比背景亮，部分手機會掃不到，建議用深色圖案配淺色背景。'; }
+  else if (ratio < 4) { msg.className = 'msg warn'; msg.textContent = '顏色對比偏低，列印後可能不好掃。'; }
+  else if (text !== els.url.value.trim()) msg.textContent = '已自動補上 https://';
+}
+function setBtns(on) { ['dlPng','dlSvg'].forEach(id => $(id).disabled = !on); $('openUrl').style.visibility = on ? 'visible' : 'hidden'; }
+
+function svgString(c, withCaption) {
+  const {q, n, m, fg, bg} = c, total = n + m * 2;
+  let d = '';
+  for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (q.isDark(r, col)) d += `M${col + m} ${r + m}h1v1h-1z`;
+  const capH = withCaption && c.caption ? total * .16 : 0;
+  const cap = capH ? `<text x="${total / 2}" y="${total + capH * .55}" text-anchor="middle" font-family="Noto Sans TC, sans-serif" font-size="${(total * .06).toFixed(2)}" fill="${fg}">${esc(c.caption)}</text>` : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total + capH}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="100%" height="100%" fill="${bg}"/><path d="${d}" fill="${fg}"/>${cap}</svg>`;
+}
+function pngBlob(c) {
+  const size = +els.size.value, total = c.n + c.m * 2, cell = Math.max(1, Math.floor(size / total)), w = cell * total;
+  const capH = c.caption ? Math.round(w * .16) : 0;
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = w + capH;
+  const x = cv.getContext('2d');
+  x.fillStyle = c.bg; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = c.fg;
+  for (let r = 0; r < c.n; r++) for (let col = 0; col < c.n; col++) if (c.q.isDark(r, col)) x.fillRect((col + c.m) * cell, (r + c.m) * cell, cell, cell);
+  if (capH) {
+    let fs = Math.round(w * .06);
+    x.font = `500 ${fs}px "Noto Sans TC", sans-serif`;
+    while (x.measureText(c.caption).width > w * .92 && fs > 10) { fs--; x.font = `500 ${fs}px "Noto Sans TC", sans-serif`; }
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(c.caption, w / 2, w + capH * .45);
+  }
+  return new Promise(res => cv.toBlob(res, 'image/png'));
+}
+function fileBase(c) {
+  let h = c.text.replace(/^https?:\/\//i, '').replace(/[^\w一-鿿-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  return 'qrcode-' + (h || 'link');
+}
+async function save(kind) {
+  if (!current) return;
+  const msg = $('msg');
+  const data = kind === 'png' ? await pngBlob(current) : svgString(current, true);
+  remember(current.text, current.caption);
+  if (!downloads) {
+    const a = document.createElement('a'), href = URL.createObjectURL(typeof data === 'string' ? new Blob([data], {type: 'image/svg+xml'}) : data);
+    a.href = href; a.download = fileBase(current) + '.' + kind; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 4000);
+    msg.className = 'msg'; msg.textContent = kind.toUpperCase() + ' 已下載。'; return;
+  }
+  try {
+    await downloads.save({filename: fileBase(current) + '.' + kind, data});
+    msg.className = 'msg'; msg.textContent = kind.toUpperCase() + ' 已下載。';
+  } catch (e) {
+    if (e && e.code === 'declined') { msg.className = 'msg'; msg.textContent = '已取消下載。'; }
+    else if (e && e.code === 'rate_limited') { msg.className = 'msg warn'; msg.textContent = '請稍等一下再按。'; }
+    else { showFallback(); }
+  }
+}
+async function showFallback() {
+  const b = await pngBlob(current), url = URL.createObjectURL(b);
+  $('qrBox').innerHTML = `<img alt="QR code" src="${url}">`;
+  $('capOut').textContent = '';
+  $('saveHint').hidden = false;
+}
+
+const KEY = 'qr-tool-history';
+function loadHist() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } }
+function remember(text, caption) {
+  const h = [{text, caption}, ...loadHist().filter(i => i.text !== text)].slice(0, 8);
+  try { localStorage.setItem(KEY, JSON.stringify(h)); } catch (e) {}
+  renderHist();
+}
+function renderHist() {
+  const h = loadHist();
+  $('chips').innerHTML = h.length ? h.map((i, k) => `<button type="button" class="chip" data-k="${k}" title="${esc(i.text)}">${esc(i.caption || i.text.replace(/^https?:\/\//, ''))}</button>`).join('') : '<p class="empty">下載過的 QR code 會列在這裡，點一下就能重新產生。</p>';
+}
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  const i = loadHist()[+b.dataset.k]; if (!i) return;
+  els.url.value = i.text; els.caption.value = i.caption || ''; build(); els.url.focus();
+});
+
+Object.values(els).forEach(el => el.addEventListener('input', () => {
+  $('fgv').textContent = els.fg.value; $('bgv').textContent = els.bg.value;
+  clearTimeout(timer); timer = setTimeout(build, 120);
+}));
+['ecl','size','margin'].forEach(k => els[k].addEventListener('change', build));
+$('reset').addEventListener('click', () => { els.fg.value = '#121212'; els.bg.value = '#ffffff'; $('fgv').textContent = '#121212'; $('bgv').textContent = '#ffffff'; build(); });
+$('dlPng').addEventListener('click', () => save('png'));
+$('dlSvg').addEventListener('click', () => save('svg'));
+$('form').addEventListener('submit', e => e.preventDefault());
+
+renderHist();
+build();
+if (window.claude && claude.use) claude.use('downloads').then(d => { downloads = d; }).catch(() => {});
+}
+</script>
+</body>
+</html>
